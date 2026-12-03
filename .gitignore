@@ -1,0 +1,13 @@
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Global Env & Logs
+.env
+.env.*.local
+*.log

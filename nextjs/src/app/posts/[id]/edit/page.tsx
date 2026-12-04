@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api";
+import { setFlashModal } from "@/lib/flash";
 import { ApiError, Post } from "@/types";
+import StatusModal, { StatusModalData } from "@/components/StatusModal";
 
 function EditPostContent() {
   const { id } = useParams<{ id: string }>();
@@ -17,7 +19,7 @@ function EditPostContent() {
   const [loading, setLoading] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [forbiddenError, setForbiddenError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [statusModal, setStatusModal] = useState<StatusModalData | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
@@ -60,7 +62,6 @@ function EditPostContent() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSubmitting(true);
-    setFormError(null);
     setFieldErrors({});
 
     try {
@@ -68,13 +69,23 @@ function EditPostContent() {
         method: "PUT",
         body: JSON.stringify({ title, content }),
       });
+      setFlashModal({
+        type: "success",
+        title: "Post Berhasil Diperbarui",
+        message: "Perubahan pada post Anda telah berhasil disimpan.",
+      });
       router.push(`/posts/${id}`);
     } catch (err) {
       const apiErr = err as ApiError;
-      setFormError(apiErr.message || "Gagal memperbarui post.");
       if (apiErr.errors) {
         setFieldErrors(apiErr.errors);
       }
+      setStatusModal({
+        type: "error",
+        title: "Gagal Memperbarui Post",
+        message:
+          apiErr.message || "Terjadi kesalahan saat memperbarui post.",
+      });
     } finally {
       setSubmitting(false);
     }
@@ -120,15 +131,6 @@ function EditPostContent() {
           <p className="text-base text-base-content/70 mt-1 mb-5">
             Perbarui judul atau isi artikel Anda
           </p>
-
-          {formError && (
-            <div
-              role="alert"
-              className="alert alert-error rounded-2xl text-base mb-5"
-            >
-              <span>{formError}</span>
-            </div>
-          )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="form-control">
@@ -197,6 +199,11 @@ function EditPostContent() {
           </form>
         </div>
       </div>
+
+      <StatusModal
+        modal={statusModal}
+        onClose={() => setStatusModal(null)}
+      />
     </div>
   );
 }

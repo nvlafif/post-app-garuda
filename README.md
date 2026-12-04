@@ -131,9 +131,9 @@ tugas-garuda-cyber/
     │       ├── my/page.tsx   # Halaman Post Saya
     │       ├── create/
     │       └── [id]/
-    ├── src/components/       # Navbar, PostsFeed, DeleteConfirmModal
+    ├── src/components/       # Navbar, PostsFeed, DeleteConfirmModal, StatusModal
     ├── src/context/          # AuthContext (manajemen sesi & Bearer token)
-    ├── src/lib/              # apiFetch HTTP client wrapper
+    ├── src/lib/              # apiFetch HTTP client & flash modal helper
     ├── src/types/            # Definisi tipe TypeScript
     ├── .env.example
     └── Dockerfile
@@ -159,9 +159,9 @@ tugas-garuda-cyber/
 - Parameter `per_page` dibatasi secara eksplisit hanya menerima nilai **`5`** atau **`10`** (default `5`) untuk mencegah permintaan *query* berukuran besar secara sewenang-wenang oleh klien.
 - Mendukung parameter opsional **`mine=1`** (`GET /api/posts?mine=1`) untuk menyaring daftar post milik pengguna yang sedang login (digunakan pada menu **Post Saya**) dengan paginasi *server-side* yang tetap terjaga.
 
-### 6. Arsitektur Frontend Next.js 16, Reusable `PostsFeed`, & `<Suspense>`
+### 6. Arsitektur Frontend Next.js 16, Reusable Components, & `<Suspense>`
 - **Sentralisasi HTTP Client (`src/lib/api.ts`):** Seluruh panggilan API dibungkus dalam fungsi `apiFetch` yang otomatis menyisipkan header `Authorization: Bearer <token>` dari `localStorage` serta mencegat respons `401 Unauthorized` pada rute terproteksi untuk membersihkan sesi lokal dan mengarahkan ulang ke `/login`.
-- **Komponen Reusable (`src/components/PostsFeed.tsx`):** Logika tampilan daftar post, paginasi, dan konfirmasi hapus dipusatkan dalam satu komponen untuk melayani halaman **Semua Post** (`/posts`) maupun **Post Saya** (`/posts/my`) tanpa duplikasi kode.
+- **Komponen Reusable (`PostsFeed.tsx` & `StatusModal.tsx`):** Logika tampilan daftar post dan paginasi dipusatkan dalam `PostsFeed.tsx` untuk melayani halaman **Semua Post** (`/posts`) maupun **Post Saya** (`/posts/my`), sementara `StatusModal.tsx` bersama helper `src/lib/flash.ts` memberikan dialog umpan balik sukses maupun gagal secara konsisten setelah operasi pembuatan, pembaruan, dan penghapusan post.
 - **Kompatibilitas Next.js 16 Runtime Hooks:** Komponen yang membaca data URL saat *runtime* seperti `useParams()` (pada `/posts/[id]` dan `/posts/[id]/edit`) serta `usePathname()` (pada `Navbar.tsx`) dibungkus batas `<Suspense>` agar memenuhi aturan *prerendering* Next.js 16 tanpa memblokir *rendering* rute.
 - **UI System (Tailwind CSS v4 + DaisyUI v5):** Menggunakan komponen semantik DaisyUI (`card`, `join`, `modal`, `badge`, `alert`, `navbar`) dengan tema `winter` dan tipografi `Plus Jakarta Sans` untuk menjaga konsistensi tampilan serta kontras visual tanpa menambah *overhead* pustaka komponen JavaScript eksternal.
 

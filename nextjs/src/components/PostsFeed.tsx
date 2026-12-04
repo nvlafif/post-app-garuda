@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api";
+import { consumeFlashModal } from "@/lib/flash";
 import { ApiError, PaginatedResponse, Post } from "@/types";
 import DeleteConfirmModal from "@/components/DeleteConfirmModal";
+import StatusModal, { StatusModalData } from "@/components/StatusModal";
 
 interface PostsFeedProps {
   onlyMine?: boolean;
@@ -23,9 +25,17 @@ export default function PostsFeed({ onlyMine = false }: PostsFeedProps) {
   const [perPage, setPerPage] = useState<number>(5);
   const [loadingPosts, setLoadingPosts] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [statusModal, setStatusModal] = useState<StatusModalData | null>(null);
 
   const [postToDelete, setPostToDelete] = useState<Post | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
+
+  useEffect(() => {
+    const flash = consumeFlashModal();
+    if (flash) {
+      setStatusModal(flash);
+    }
+  }, []);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -65,6 +75,7 @@ export default function PostsFeed({ onlyMine = false }: PostsFeedProps) {
 
   const handleDeleteConfirm = async () => {
     if (!postToDelete) return;
+    const deletedTitle = postToDelete.title;
     setIsDeleting(true);
 
     try {
@@ -78,10 +89,21 @@ export default function PostsFeed({ onlyMine = false }: PostsFeedProps) {
       } else {
         fetchPosts();
       }
+
+      setStatusModal({
+        type: "success",
+        title: "Post Berhasil Dihapus",
+        message: `Post “${deletedTitle}” telah berhasil dihapus secara permanen.`,
+      });
     } catch (err) {
       const apiErr = err as ApiError;
-      setError(apiErr.message || "Gagal menghapus post.");
       setPostToDelete(null);
+      setStatusModal({
+        type: "error",
+        title: "Gagal Menghapus Post",
+        message:
+          apiErr.message || "Terjadi kesalahan saat mencoba menghapus post.",
+      });
     } finally {
       setIsDeleting(false);
     }
@@ -325,6 +347,11 @@ export default function PostsFeed({ onlyMine = false }: PostsFeedProps) {
         isDeleting={isDeleting}
         onConfirm={handleDeleteConfirm}
         onCancel={() => setPostToDelete(null)}
+      />
+
+      <StatusModal
+        modal={statusModal}
+        onClose={() => setStatusModal(null)}
       />
     </div>
   );

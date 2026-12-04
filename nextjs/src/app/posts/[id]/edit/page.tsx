@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -12,13 +12,13 @@ function EditPostContent() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
 
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
+  const [title, setTitle] = useState<string>("");
+  const [content, setContent] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
-  const [isForbidden, setIsForbidden] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [forbiddenError, setForbiddenError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
-  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -27,37 +27,41 @@ function EditPostContent() {
   }, [user, authLoading, router]);
 
   useEffect(() => {
-    if (!user || !id) return;
+    if (authLoading || !user || !id) return;
 
     const loadPost = async () => {
       setLoading(true);
+      setForbiddenError(null);
+
       try {
         const res = await apiFetch<{ data: Post }>(`/posts/${id}`);
-        if (res.data.user_id !== user.id) {
-          setIsForbidden(true);
-          setError(
+        const postData = res.data;
+
+        if (Number(postData.user_id) !== Number(user.id)) {
+          setForbiddenError(
             "403 Forbidden: Anda hanya dapat mengedit post milik sendiri."
           );
           return;
         }
-        setTitle(res.data.title);
-        setContent(res.data.content);
+
+        setTitle(postData.title);
+        setContent(postData.content);
       } catch (err) {
         const apiErr = err as ApiError;
-        setError(apiErr.message || "Gagal memuat data post.");
+        setForbiddenError(apiErr.message || "Post tidak ditemukan.");
       } finally {
         setLoading(false);
       }
     };
 
     loadPost();
-  }, [user, id]);
+  }, [authLoading, user, id]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError(null);
-    setFieldErrors({});
     setSubmitting(true);
+    setFormError(null);
+    setFieldErrors({});
 
     try {
       await apiFetch(`/posts/${id}`, {
@@ -67,7 +71,7 @@ function EditPostContent() {
       router.push(`/posts/${id}`);
     } catch (err) {
       const apiErr = err as ApiError;
-      setError(apiErr.message || "Gagal memperbarui post.");
+      setFormError(apiErr.message || "Gagal memperbarui post.");
       if (apiErr.errors) {
         setFieldErrors(apiErr.errors);
       }
@@ -84,13 +88,13 @@ function EditPostContent() {
     );
   }
 
-  if (isForbidden) {
+  if (forbiddenError) {
     return (
-      <div className="max-w-2xl mx-auto space-y-4">
+      <div className="max-w-3xl mx-auto space-y-4">
         <div role="alert" className="alert alert-error rounded-2xl text-base">
-          <span>{error}</span>
+          <span>{forbiddenError}</span>
         </div>
-        <Link href="/posts" className="btn btn-primary rounded-xl">
+        <Link href="/posts" className="btn btn-primary rounded-xl font-semibold">
           ← Kembali ke Daftar Post
         </Link>
       </div>
@@ -98,8 +102,8 @@ function EditPostContent() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto">
-      <div className="mb-4">
+    <div className="max-w-3xl mx-auto space-y-5">
+      <div>
         <Link
           href={`/posts/${id}`}
           className="btn btn-ghost rounded-xl font-semibold"
@@ -110,73 +114,78 @@ function EditPostContent() {
 
       <div className="card bg-base-100 rounded-2xl shadow-sm border border-base-300/80">
         <div className="card-body p-6 sm:p-8">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-5">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Edit Post
           </h1>
+          <p className="text-base text-base-content/70 mt-1 mb-5">
+            Perbarui judul atau isi artikel Anda
+          </p>
 
-          {error && (
+          {formError && (
             <div
               role="alert"
-              className="alert alert-error rounded-xl text-base mb-5"
+              className="alert alert-error rounded-2xl text-base mb-5"
             >
-              <span>{error}</span>
+              <span>{formError}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="flex flex-col gap-2">
-              <label htmlFor="title" className="text-base font-semibold">
-                Judul Post
+            <div className="form-control">
+              <label className="label pb-1.5" htmlFor="title">
+                <span className="label-text font-semibold text-base">
+                  Judul Post
+                </span>
               </label>
               <input
                 id="title"
                 type="text"
-                className={`input input-bordered h-12 text-base rounded-xl w-full ${
-                  fieldErrors.title ? "input-error" : ""
-                }`}
+                className="input input-bordered w-full rounded-xl text-base"
+                placeholder="Masukkan judul post..."
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
+                maxLength={255}
               />
               {fieldErrors.title && (
-                <span className="text-error text-sm">
+                <span className="text-error text-sm mt-1">
                   {fieldErrors.title[0]}
                 </span>
               )}
             </div>
 
-            <div className="flex flex-col gap-2">
-              <label htmlFor="content" className="text-base font-semibold">
-                Konten
+            <div className="form-control">
+              <label className="label pb-1.5" htmlFor="content">
+                <span className="label-text font-semibold text-base">
+                  Konten Post
+                </span>
               </label>
               <textarea
                 id="content"
-                rows={7}
-                className={`textarea textarea-bordered text-base leading-relaxed rounded-xl w-full ${
-                  fieldErrors.content ? "textarea-error" : ""
-                }`}
+                className="textarea textarea-bordered w-full rounded-xl text-base min-h-48 leading-relaxed"
+                placeholder="Tulis isi artikel di sini..."
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 required
               />
               {fieldErrors.content && (
-                <span className="text-error text-sm">
+                <span className="text-error text-sm mt-1">
                   {fieldErrors.content[0]}
                 </span>
               )}
             </div>
 
-            <div className="card-actions justify-end mt-6 gap-2">
+            <div className="flex justify-end gap-2.5 pt-2">
               <Link
                 href={`/posts/${id}`}
-                className="btn btn-ghost rounded-xl font-semibold"
+                className="btn bg-slate-200 hover:bg-slate-300 text-slate-800 border-none rounded-xl font-semibold"
               >
                 Batal
               </Link>
               <button
                 type="submit"
-                className="btn btn-primary rounded-xl font-semibold px-6"
                 disabled={submitting}
+                className="btn btn-primary rounded-xl font-semibold shadow-xs"
               >
                 {submitting ? (
                   <span className="loading loading-spinner loading-sm"></span>

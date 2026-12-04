@@ -62,7 +62,7 @@ docker compose down
    DB_PORT=5432
    DB_DATABASE=post_app
    DB_USERNAME=postgres
-   DB_PASSWORD=password
+   DB_PASSWORD=postgres
    ```
 4. Jalankan migrasi tabel dan *seeder* data awal:
    ```bash
@@ -98,7 +98,7 @@ docker compose down
 
 ## Akun Uji (Database Seeder)
 
-Perintah `php artisan migrate --seed` otomatis membuat 2 akun uji beserta 12 post contoh untuk menguji *pagination* dan otorisasi kepemilikan post:
+Perintah `php artisan migrate --seed` otomatis membuat 2 akun uji beserta 15 post contoh untuk menguji *pagination*, filter **Post Saya**, dan otorisasi kepemilikan post:
 
 | Nama | Email | Password |
 | :--- | :--- | :--- |
@@ -124,21 +124,28 @@ tugas-garuda-cyber/
 │   └── Dockerfile
 └── nextjs/                   # Frontend Client Application (Next.js App Router)
     ├── src/app/
-    ├── src/components/
-    ├── src/context/
-    ├── src/lib/
-    ├── src/types/
+    │   ├── login/
+    │   ├── register/
+    │   └── posts/
+    │       ├── page.tsx      # Halaman Semua Post
+    │       ├── my/page.tsx   # Halaman Post Saya
+    │       ├── create/
+    │       └── [id]/
+    ├── src/components/       # Navbar, PostsFeed, DeleteConfirmModal
+    ├── src/context/          # AuthContext (manajemen sesi & Bearer token)
+    ├── src/lib/              # apiFetch HTTP client wrapper
+    ├── src/types/            # Definisi tipe TypeScript
     ├── .env.example
     └── Dockerfile
 ```
-- **Pemisahan Tanggung Jawab (*Decoupled Architecture*):** Backend Laravel bertindak murni sebagai *headless* REST API yang hanya mengembalikan JSON, sedangkan seluruh *routing* halaman dan *rendering* antarmuka ditangani oleh Next.js App Router. Pendekatan ini memudahkan pengujian API secara independen (melalui Postman/cURL) maupun penggantian/penambahan klien (seperti aplikasi mobile) di masa depan.
+- **Pemisahan Tanggung Jawab (*Decoupled Architecture*):** Backend Laravel bertindak murni sebagai *headless* REST API yang hanya mengembalikan JSON, sedangkan seluruh *routing* halaman dan *rendering* antarmuka ditangani oleh Next.js App Router. Pendekatan ini memudahkan pengujian API secara independen (melalui Postman/cURL) maupun penambahan klien baru di masa depan.
 
 ### 2. Autentikasi Stateless Bearer Token (Laravel Sanctum)
 - Menggunakan **Sanctum Personal Access Tokens** (`Authorization: Bearer <token>`) dibandingkan *cookie-based SPA session* agar komunikasi lintas origin antara `localhost:3000` dan `localhost:8000` berjalan *stateless* tanpa kompleksitas *CSRF cookie handshake*.
 - Saat user melakukan `POST /api/logout`, hanya token aktif pada sesi/perangkat tersebut yang dihapus (`$request->user()->currentAccessToken()->delete()`), sehingga sesi user pada perangkat lain tetap aman.
 
 ### 3. Konsistensi Respons JSON & Penanganan Error API (`bootstrap/app.php`)
-- Konfigurasi middleware `redirectGuestsTo` dan `shouldRenderJsonWhen` disesuaikan pada `laravel/bootstrap/app.php` khusus untuk prefix `/api/*`. Hal ini mencegah Laravel mencoba melakukan *redirect* ke `route('login')` (yang memicu error `500 Route [login] not defined` pada aplikasi API-only) dan menjamin respons **`401 Unauthorized`** berbentuk JSON yang konsisten meskipun klien tidak mengirimkan header `Accept: application/json`.
+- Konfigurasi middleware `redirectGuestsTo` dan `shouldRenderJsonWhen` disesuaikan pada `laravel/bootstrap/app.php` khusus untuk prefix `/api/*`. Hal ini mencegah Laravel melakukan *redirect* ke `route('login')` (yang memicu error `500 Route [login] not defined` pada aplikasi API-only) dan menjamin respons **`401 Unauthorized`** berbentuk JSON yang konsisten meskipun klien tidak mengirimkan header `Accept: application/json`.
 - Seluruh endpoint mematuhi kontrak kode status HTTP standar:
   - `200 OK` (sukses membaca, memperbarui, menghapus data, login, atau logout)
   - `201 Created` (sukses registrasi user baru atau membuat post baru)
@@ -148,12 +155,14 @@ tugas-garuda-cyber/
   - `422 Unprocessable Content` (kegagalan validasi input form)
 
 ### 4. Otorisasi Kepemilikan Resource (Resource Ownership Check)
-- Pada `PostController@update` dan `PostController@destroy`, sistem memvalidasi kesesuaian pemilik post (`$post->user_id !== $request->user()->id`) dan mengembalikan HTTP `403 Forbidden` jika tidak cocok. - Di sisi frontend, tombol **Edit** dan **Hapus** hanya dirender apabila `user.id === post.user_id`, dan halaman `/posts/[id]/edit` turut memblokir akses langsung via URL jika user bukan pemilik post.  ### 5. Server-Side Pagination dengan Batasan Ukuran Halaman - Endpoint `GET /api/posts` memproses paginasi langsung di tingkat query database (`Post::with('user:id,name,email')->latest()->paginate($perPage)`).
+- Pada `PostController@update` dan `PostController@destroy`, sistem memvalidasi kesesuaian pemilik post (`(int) $post->user_id !== (int) $request->user()->id`) dan mengembalikan HTTP `403 Forbidden` jika tidak cocok. - Di sisi frontend, tombol **Edit** dan **Hapus** hanya dirender apabila `user.id === post.user_id`, dan halaman `/posts/[id]/edit` turut memblokir akses langsung via URL jika user bukan pemilik post.  ### 5. Server-Side Pagination & Filter Kepemilikan (`?mine=1`) - Endpoint `GET /api/posts` memproses paginasi langsung di tingkat query database (`Post::with('user:id,name,email')->latest()->paginate($perPage)`).
 - Parameter `per_page` dibatasi secara eksplisit hanya menerima nilai **`5`** atau **`10`** (default `5`) untuk mencegah permintaan *query* berukuran besar secara sewenang-wenang oleh klien.
+- Mendukung parameter opsional **`mine=1`** (`GET /api/posts?mine=1`) untuk menyaring daftar post milik pengguna yang sedang login (digunakan pada menu **Post Saya**) dengan paginasi *server-side* yang tetap terjaga.
 
-### 6. Arsitektur Frontend Next.js 16, `apiFetch` Wrapper, & `<Suspense>`
+### 6. Arsitektur Frontend Next.js 16, Reusable `PostsFeed`, & `<Suspense>`
 - **Sentralisasi HTTP Client (`src/lib/api.ts`):** Seluruh panggilan API dibungkus dalam fungsi `apiFetch` yang otomatis menyisipkan header `Authorization: Bearer <token>` dari `localStorage` serta mencegat respons `401 Unauthorized` pada rute terproteksi untuk membersihkan sesi lokal dan mengarahkan ulang ke `/login`.
-- **Kompatibilitas Next.js 16 Dynamic Routes:** Komponen yang membaca parameter URL dinamis melalui `useParams()` pada halaman detail (`/posts/[id]`) dan edit (`/posts/[id]/edit`) dipisahkan ke dalam sub-komponen dan dibungkus batas `<Suspense>` agar memenuhi aturan *runtime URL data* Next.js 16 tanpa memblokir *rendering* rute.
+- **Komponen Reusable (`src/components/PostsFeed.tsx`):** Logika tampilan daftar post, paginasi, dan konfirmasi hapus dipusatkan dalam satu komponen untuk melayani halaman **Semua Post** (`/posts`) maupun **Post Saya** (`/posts/my`) tanpa duplikasi kode.
+- **Kompatibilitas Next.js 16 Runtime Hooks:** Komponen yang membaca data URL saat *runtime* seperti `useParams()` (pada `/posts/[id]` dan `/posts/[id]/edit`) serta `usePathname()` (pada `Navbar.tsx`) dibungkus batas `<Suspense>` agar memenuhi aturan *prerendering* Next.js 16 tanpa memblokir *rendering* rute.
 - **UI System (Tailwind CSS v4 + DaisyUI v5):** Menggunakan komponen semantik DaisyUI (`card`, `join`, `modal`, `badge`, `alert`, `navbar`) dengan tema `winter` dan tipografi `Plus Jakarta Sans` untuk menjaga konsistensi tampilan serta kontras visual tanpa menambah *overhead* pustaka komponen JavaScript eksternal.
 
 ---
@@ -167,7 +176,7 @@ Seluruh request harus menyertakan header `Accept: application/json`. Endpoint ya
 | `POST` | `/api/register` | Publik | Registrasi user baru & mendapatkan token | `201`, `422` |
 | `POST` | `/api/login` | Publik | Login user & mendapatkan token | `200`, `401`, `422` |
 | `POST` | `/api/logout` | Bearer Token | Logout & mencabut token aktif | `200`, `401` |
-| `GET` | `/api/posts?page=1&per_page=5` | Bearer Token | Daftar semua post (*server-side pagination*) | `200`, `401` |
+| `GET` | `/api/posts?page=1&per_page=5&mine=1` | Bearer Token | Daftar semua post atau filter post milik user (`mine=1` opsional) | `200`, `401` |
 | `GET` | `/api/posts/{id}` | Bearer Token | Detail satu post berdasarkan ID | `200`, `401`, `404` |
 | `POST` | `/api/posts` | Bearer Token | Membuat post baru milik user login | `201`, `401`, `422` |
 | `PUT` | `/api/posts/{id}` | Bearer Token | Mengedit post (khusus pemilik post) | `200`, `401`, `403`, `404`, `422` |

@@ -9,48 +9,22 @@ use Illuminate\Http\Request;
 
 class PostController extends Controller
 {
-    /**
-     * Menampilkan daftar seluruh post dengan server-side pagination (5 atau 10 per halaman).
-     * HTTP 200 OK
-     */
     public function index(Request $request): JsonResponse
     {
-        $perPage = (int) $request->query('per_page', 5);
+        $requestedPerPage = (int) $request->query('per_page', 5);
+        $perPage = in_array($requestedPerPage, [5, 10], true) ? $requestedPerPage : 5;
 
-        if (! in_array($perPage, [5, 10], true)) {
-            $perPage = 5;
+        $query = Post::with('user:id,name,email')->latest();
+
+        if ($request->boolean('mine')) {
+            $query->where('user_id', $request->user()->id);
         }
 
-        $posts = Post::with('user:id,name,email')
-            ->latest()
-            ->paginate($perPage);
+        $posts = $query->paginate($perPage);
 
         return response()->json($posts, 200);
     }
 
-    /**
-     * Menampilkan detail satu post berdasarkan ID.
-     * HTTP 200 OK / 404 Not Found
-     */
-    public function show(string $id): JsonResponse
-    {
-        $post = Post::with('user:id,name,email')->find($id);
-
-        if (! $post) {
-            return response()->json([
-                'message' => 'Post not found.',
-            ], 404);
-        }
-
-        return response()->json([
-            'data' => $post,
-        ], 200);
-    }
-
-    /**
-     * Membuat post baru milik user yang sedang login.
-     * HTTP 201 Created / 422 Unprocessable Content
-     */
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -58,37 +32,31 @@ class PostController extends Controller
             'content' => ['required', 'string'],
         ]);
 
-        $post = Post::create([
-            'user_id' => $request->user()->id,
-            'title' => $validated['title'],
-            'content' => $validated['content'],
-        ]);
-
+        $post = $request->user()->posts()->create($validated);
         $post->load('user:id,name,email');
 
         return response()->json([
-            'message' => 'Post created successfully.',
+            'message' => 'Post berhasil dibuat.',
             'data' => $post,
         ], 201);
     }
 
-    /**
-     * Mengedit post yang sudah ada (khusus pemilik post).
-     * HTTP 200 OK / 403 Forbidden / 404 Not Found / 422 Unprocessable Content
-     */
+    public function show(string $id): JsonResponse
+    {
+        $post = Post::with('user:id,name,email')->findOrFail($id);
+
+        return response()->json([
+            'data' => $post,
+        ], 200);
+    }
+
     public function update(Request $request, string $id): JsonResponse
     {
-        $post = Post::find($id);
+        $post = Post::findOrFail($id);
 
-        if (! $post) {
+        if ((int) $post->user_id !== (int) $request->user()->id) {
             return response()->json([
-                'message' => 'Post not found.',
-            ], 404);
-        }
-
-        if ($post->user_id !== $request->user()->id) {
-            return response()->json([
-                'message' => 'Forbidden. You can only edit your own posts.',
+                'message' => 'Anda tidak memiliki izin untuk mengubah post ini.',
             ], 403);
         }
 
@@ -101,35 +69,25 @@ class PostController extends Controller
         $post->load('user:id,name,email');
 
         return response()->json([
-            'message' => 'Post updated successfully.',
+            'message' => 'Post berhasil diperbarui.',
             'data' => $post,
         ], 200);
     }
 
-    /**
-     * Menghapus post (khusus pemilik post).
-     * HTTP 200 OK / 403 Forbidden / 404 Not Found
-     */
     public function destroy(Request $request, string $id): JsonResponse
     {
-        $post = Post::find($id);
+        $post = Post::findOrFail($id);
 
-        if (! $post) {
+        if ((int) $post->user_id !== (int) $request->user()->id) {
             return response()->json([
-                'message' => 'Post not found.',
-            ], 404);
-        }
-
-        if ($post->user_id !== $request->user()->id) {
-            return response()->json([
-                'message' => 'Forbidden. You can only delete your own posts.',
+                'message' => 'Anda tidak memiliki izin untuk menghapus post ini.',
             ], 403);
         }
 
         $post->delete();
 
         return response()->json([
-            'message' => 'Post deleted successfully.',
+            'message' => 'Post berhasil dihapus.',
         ], 200);
     }
 }

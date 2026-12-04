@@ -18,6 +18,13 @@ export default function CreatePostPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    setTitle("");
+    setContent("");
+    setError(null);
+    setFieldErrors({});
+  }, []);
+
+  useEffect(() => {
     if (!authLoading && !user) {
       router.replace("/login");
     }
@@ -34,6 +41,8 @@ export default function CreatePostPage() {
         method: "POST",
         body: JSON.stringify({ title, content }),
       });
+      setTitle("");
+      setContent("");
       router.push("/posts");
     } catch (err) {
       const apiErr = err as ApiError;
@@ -57,31 +66,37 @@ export default function CreatePostPage() {
   return (
     <div className="max-w-2xl mx-auto">
       <div className="mb-4">
-        <Link href="/posts" className="btn btn-ghost btn-sm">
+        <Link href="/posts" className="btn btn-ghost rounded-xl font-semibold">
           ← Kembali ke Daftar Post
         </Link>
       </div>
 
-      <div className="card bg-base-100 shadow-md border border-base-300">
-        <div className="card-body">
-          <h1 className="card-title text-2xl font-bold mb-4">Buat Post Baru</h1>
+      <div className="card bg-base-100 rounded-2xl shadow-sm border border-base-300/80">
+        <div className="card-body p-6 sm:p-8">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-5">
+            Buat Post Baru
+          </h1>
 
           {error && (
-            <div role="alert" className="alert alert-error text-sm mb-4">
+            <div
+              role="alert"
+              className="alert alert-error rounded-xl text-base mb-5"
+            >
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="title" className="text-sm font-medium">
+          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-5">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="title" className="text-base font-semibold">
                 Judul Post
               </label>
               <input
                 id="title"
                 type="text"
-                placeholder="Masukkan judul post"
-                className={`input input-bordered w-full ${
+                autoComplete="off"
+                placeholder="Masukkan judul artikel yang menarik"
+                className={`input input-bordered h-12 text-base rounded-xl w-full ${
                   fieldErrors.title ? "input-error" : ""
                 }`}
                 value={title}
@@ -89,21 +104,21 @@ export default function CreatePostPage() {
                 required
               />
               {fieldErrors.title && (
-                <span className="text-error text-xs">
+                <span className="text-error text-sm">
                   {fieldErrors.title[0]}
                 </span>
               )}
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="content" className="text-sm font-medium">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="content" className="text-base font-semibold">
                 Konten
               </label>
               <textarea
                 id="content"
-                rows={6}
+                rows={7}
                 placeholder="Tulis isi post Anda di sini..."
-                className={`textarea textarea-bordered w-full ${
+                className={`textarea textarea-bordered text-base leading-relaxed rounded-xl w-full ${
                   fieldErrors.content ? "textarea-error" : ""
                 }`}
                 value={content}
@@ -111,19 +126,22 @@ export default function CreatePostPage() {
                 required
               />
               {fieldErrors.content && (
-                <span className="text-error text-xs">
+                <span className="text-error text-sm">
                   {fieldErrors.content[0]}
                 </span>
               )}
             </div>
 
-            <div className="card-actions justify-end mt-6">
-              <Link href="/posts" className="btn btn-ghost">
+            <div className="card-actions justify-end mt-6 gap-2">
+              <Link
+                href="/posts"
+                className="btn btn-ghost rounded-xl font-semibold"
+              >
                 Batal
               </Link>
               <button
                 type="submit"
-                className="btn btn-primary"
+                className="btn btn-primary rounded-xl font-semibold px-6"
                 disabled={submitting}
               >
                 {submitting ? (

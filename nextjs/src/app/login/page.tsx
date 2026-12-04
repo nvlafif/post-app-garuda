@@ -37,47 +37,55 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex justify-center items-center py-8">
-      <div className="card w-full max-w-md bg-base-100 shadow-xl border border-base-300">
-        <div className="card-body">
-          <h2 className="card-title text-2xl font-bold justify-center mb-1">
-            Sign In
-          </h2>
-          <p className="text-center text-sm text-base-content/70 mb-4">
-            Masuk untuk mengelola dan membaca post
-          </p>
+    <div className="flex justify-center items-center py-6 sm:py-10">
+      <div className="card w-full max-w-md bg-base-100 rounded-2xl shadow-lg border border-base-300/80">
+        <div className="card-body p-7 sm:p-9">
+          <div className="flex flex-col items-center text-center mb-6">
+            <div className="w-12 h-12 rounded-2xl bg-primary text-primary-content flex items-center justify-center font-black text-2xl shadow-sm mb-3">
+              P
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Selamat Datang
+            </h1>
+            <p className="text-base text-base-content/70 mt-1">
+              Masuk untuk mengelola dan membaca post
+            </p>
+          </div>
 
           {error && (
-            <div role="alert" className="alert alert-error text-sm mb-4">
+            <div
+              role="alert"
+              className="alert alert-error rounded-xl text-base mb-5"
+            >
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="email" className="text-sm font-medium">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="email" className="text-base font-semibold">
                 Email
               </label>
               <input
                 id="email"
                 type="email"
                 placeholder="nama@email.com"
-                className="input input-bordered w-full"
+                className="input input-bordered h-12 text-base rounded-xl w-full"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="password" className="text-sm font-medium">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="password" className="text-base font-semibold">
                 Password
               </label>
               <input
                 id="password"
                 type="password"
                 placeholder="Minimal 8 karakter"
-                className="input input-bordered w-full"
+                className="input input-bordered h-12 text-base rounded-xl w-full"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -87,7 +95,7 @@ export default function LoginPage() {
             <div className="pt-2">
               <button
                 type="submit"
-                className="btn btn-primary w-full"
+                className="btn btn-primary h-12 text-base rounded-xl font-semibold w-full shadow-sm"
                 disabled={submitting}
               >
                 {submitting ? (
@@ -99,11 +107,14 @@ export default function LoginPage() {
             </div>
           </form>
 
-          <div className="divider text-xs">ATAU</div>
-          <p className="text-center text-sm">
+          <div className="divider text-sm my-6">ATAU</div>
+          <p className="text-center text-base">
             Belum punya akun?{" "}
-            <Link href="/register" className="link link-primary font-semibold">
-              Daftar sekarang (Sign Up)
+            <Link
+              href="/register"
+              className="link link-primary font-bold no-underline hover:underline"
+            >
+              Daftar sekarang
             </Link>
           </p>
         </div>

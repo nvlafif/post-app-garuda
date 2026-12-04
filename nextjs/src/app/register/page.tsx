@@ -44,32 +44,40 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex justify-center items-center py-8">
-      <div className="card w-full max-w-md bg-base-100 shadow-xl border border-base-300">
-        <div className="card-body">
-          <h2 className="card-title text-2xl font-bold justify-center mb-1">
-            Sign Up
-          </h2>
-          <p className="text-center text-sm text-base-content/70 mb-4">
-            Buat akun baru untuk mulai menulis post
-          </p>
+    <div className="flex justify-center items-center py-6 sm:py-10">
+      <div className="card w-full max-w-md bg-base-100 rounded-2xl shadow-lg border border-base-300/80">
+        <div className="card-body p-7 sm:p-9">
+          <div className="flex flex-col items-center text-center mb-6">
+            <div className="w-12 h-12 rounded-2xl bg-primary text-primary-content flex items-center justify-center font-black text-2xl shadow-sm mb-3">
+              P
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Buat Akun Baru
+            </h1>
+            <p className="text-base text-base-content/70 mt-1">
+              Mulai menulis dan mengelola post Anda
+            </p>
+          </div>
 
           {error && (
-            <div role="alert" className="alert alert-error text-sm mb-4">
+            <div
+              role="alert"
+              className="alert alert-error rounded-xl text-base mb-5"
+            >
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="name" className="text-sm font-medium">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="name" className="text-base font-semibold">
                 Nama Lengkap
               </label>
               <input
                 id="name"
                 type="text"
                 placeholder="Masukkan nama Anda"
-                className={`input input-bordered w-full ${
+                className={`input input-bordered h-12 text-base rounded-xl w-full ${
                   fieldErrors.name ? "input-error" : ""
                 }`}
                 value={name}
@@ -77,21 +85,21 @@ export default function RegisterPage() {
                 required
               />
               {fieldErrors.name && (
-                <span className="text-error text-xs">
+                <span className="text-error text-sm">
                   {fieldErrors.name[0]}
                 </span>
               )}
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="email" className="text-sm font-medium">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="email" className="text-base font-semibold">
                 Email
               </label>
               <input
                 id="email"
                 type="email"
                 placeholder="nama@email.com"
-                className={`input input-bordered w-full ${
+                className={`input input-bordered h-12 text-base rounded-xl w-full ${
                   fieldErrors.email ? "input-error" : ""
                 }`}
                 value={email}
@@ -99,21 +107,21 @@ export default function RegisterPage() {
                 required
               />
               {fieldErrors.email && (
-                <span className="text-error text-xs">
+                <span className="text-error text-sm">
                   {fieldErrors.email[0]}
                 </span>
               )}
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="password" className="text-sm font-medium">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="password" className="text-base font-semibold">
                 Password
               </label>
               <input
                 id="password"
                 type="password"
                 placeholder="Minimal 8 karakter"
-                className={`input input-bordered w-full ${
+                className={`input input-bordered h-12 text-base rounded-xl w-full ${
                   fieldErrors.password ? "input-error" : ""
                 }`}
                 value={password}
@@ -122,16 +130,16 @@ export default function RegisterPage() {
                 minLength={8}
               />
               {fieldErrors.password && (
-                <span className="text-error text-xs">
+                <span className="text-error text-sm">
                   {fieldErrors.password[0]}
                 </span>
               )}
             </div>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <label
                 htmlFor="password_confirmation"
-                className="text-sm font-medium"
+                className="text-base font-semibold"
               >
                 Konfirmasi Password
               </label>
@@ -139,7 +147,7 @@ export default function RegisterPage() {
                 id="password_confirmation"
                 type="password"
                 placeholder="Ulangi password"
-                className="input input-bordered w-full"
+                className="input input-bordered h-12 text-base rounded-xl w-full"
                 value={passwordConfirmation}
                 onChange={(e) => setPasswordConfirmation(e.target.value)}
                 required
@@ -150,7 +158,7 @@ export default function RegisterPage() {
             <div className="pt-2">
               <button
                 type="submit"
-                className="btn btn-primary w-full"
+                className="btn btn-primary h-12 text-base rounded-xl font-semibold w-full shadow-sm"
                 disabled={submitting}
               >
                 {submitting ? (
@@ -162,10 +170,13 @@ export default function RegisterPage() {
             </div>
           </form>
 
-          <div className="divider text-xs">ATAU</div>
-          <p className="text-center text-sm">
+          <div className="divider text-sm my-6">ATAU</div>
+          <p className="text-center text-base">
             Sudah punya akun?{" "}
-            <Link href="/login" className="link link-primary font-semibold">
+            <Link
+              href="/login"
+              className="link link-primary font-bold no-underline hover:underline"
+            >
               Sign In di sini
             </Link>
           </p>

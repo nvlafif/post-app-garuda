@@ -6,7 +6,7 @@ Aplikasi manajemen post full-stack yang dibangun menggunakan **Laravel REST API*
 
 ## Tech Stack
 
-- **Backend:** PHP 8.3, Laravel, Laravel Sanctum (Bearer Token), PostgreSQL 16
+- **Backend:** PHP 8.2+, Laravel, Laravel Sanctum (Bearer Token), PostgreSQL (v16 pada Docker)
 - **Frontend:** Next.js 16 (App Router), React, TypeScript, Tailwind CSS v4, DaisyUI v5
 - **Containerization:** Docker & Docker Compose
 
@@ -154,7 +154,7 @@ tugas-garuda-cyber/
 ### 6. Arsitektur Frontend Next.js 16, `apiFetch` Wrapper, & `<Suspense>`
 - **Sentralisasi HTTP Client (`src/lib/api.ts`):** Seluruh panggilan API dibungkus dalam fungsi `apiFetch` yang otomatis menyisipkan header `Authorization: Bearer <token>` dari `localStorage` serta mencegat respons `401 Unauthorized` pada rute terproteksi untuk membersihkan sesi lokal dan mengarahkan ulang ke `/login`.
 - **Kompatibilitas Next.js 16 Dynamic Routes:** Komponen yang membaca parameter URL dinamis melalui `useParams()` pada halaman detail (`/posts/[id]`) dan edit (`/posts/[id]/edit`) dipisahkan ke dalam sub-komponen dan dibungkus batas `<Suspense>` agar memenuhi aturan *runtime URL data* Next.js 16 tanpa memblokir *rendering* rute.
-- **UI System (Tailwind CSS v4 + DaisyUI v5):** Menggunakan komponen semantik DaisyUI (`card`, `join`, `modal`, `badge`, `alert`, `navbar`) dengan tema `corporate` untuk menjaga konsistensi tampilan dan aksesibilitas tanpa menambah *overhead* pustaka komponen JavaScript eksternal.
+- **UI System (Tailwind CSS v4 + DaisyUI v5):** Menggunakan komponen semantik DaisyUI (`card`, `join`, `modal`, `badge`, `alert`, `navbar`) dengan tema `winter` dan tipografi `Plus Jakarta Sans` untuk menjaga konsistensi tampilan serta kontras visual tanpa menambah *overhead* pustaka komponen JavaScript eksternal.
 
 ---
 

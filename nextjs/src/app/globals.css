@@ -1,4 +1,14 @@
 @import "tailwindcss";
 @plugin "daisyui" {
-  themes: corporate --default, light, dark;
+  themes: winter --default, silk, nord, light, dark;
+}
+
+html {
+  font-size: 15px;
+  scroll-behavior: smooth;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }

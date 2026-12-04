@@ -1,58 +1,174 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# PostManager — Full-Stack Post Management Application
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi manajemen post full-stack yang dibangun menggunakan **Laravel REST API** (Sanctum Token Authentication & PostgreSQL) sebagai backend dan **Next.js App Router** (TypeScript, Tailwind CSS, & DaisyUI) sebagai frontend.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Tech Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Backend:** PHP 8.3, Laravel, Laravel Sanctum (Bearer Token), PostgreSQL 16
+- **Frontend:** Next.js 16 (App Router), React, TypeScript, Tailwind CSS v4, DaisyUI v5
+- **Containerization:** Docker & Docker Compose
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Cara Menginstal dan Menjalankan Masing-Masing Stack
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### Opsi 1: Menjalankan Seluruh Stack Sekaligus (Docker Compose)
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Pastikan Docker dan Docker Compose sudah terpasang, lalu jalankan perintah berikut dari direktori root proyek:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+docker compose up --build -d
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Perintah tersebut otomatis membangun *image* backend dan frontend, menyiapkan database PostgreSQL `post_app`, menjalankan migrasi tabel beserta *seeder* data awal, dan menyalakan seluruh layanan:
+- **Frontend (Next.js):** `http://localhost:3000`
+- **Backend API (Laravel):** `http://localhost:8000/api`
+- **Database (PostgreSQL):** `localhost:5432`
 
-## Contributing
+Untuk menghentikan seluruh container:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+docker compose down
+```
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Opsi 2: Instalasi dan Menjalankan Secara Lokal (Manual per Stack)
 
-## Security Vulnerabilities
+#### 1. Database (PostgreSQL)
+1. Pastikan layanan **PostgreSQL** sudah aktif pada port `5432`.
+2. Buat database baru bernama `post_app`:
+   ```sql
+   CREATE DATABASE post_app;
+   ```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+#### 2. Backend API (`./laravel`)
+1. Masuk ke direktori `laravel` dan instal dependensi PHP:
+   ```bash
+   cd laravel
+   composer install
+   ```
+2. Salin file konfigurasi environment dan generate `APP_KEY`:
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+3. Sesuaikan kredensial PostgreSQL di dalam file `laravel/.env`:
+   ```env
+   DB_CONNECTION=pgsql
+   DB_HOST=127.0.0.1
+   DB_PORT=5432
+   DB_DATABASE=post_app
+   DB_USERNAME=postgres
+   DB_PASSWORD=password
+   ```
+4. Jalankan migrasi tabel dan *seeder* data awal:
+   ```bash
+   php artisan migrate --seed
+   ```
+5. Jalankan server pengembangan Laravel:
+   ```bash
+   php artisan serve
+   ```
+   Backend REST API aktif di `http://localhost:8000/api`.
 
-## License
+#### 3. Frontend Web (`./nextjs`)
+1. Buka terminal baru, masuk ke direktori `nextjs`, lalu instal dependensi Node.js:
+   ```bash
+   cd nextjs
+   npm install
+   ```
+2. Salin file konfigurasi environment:
+   ```bash
+   cp .env.example .env.local
+   ```
+   Pastikan `NEXT_PUBLIC_API_URL` mengarah ke server backend:
+   ```env
+   NEXT_PUBLIC_API_URL=http://localhost:8000/api
+   ```
+3. Jalankan server pengembangan Next.js:
+   ```bash
+   npm run dev
+   ```
+   Frontend aplikasi aktif di `http://localhost:3000`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## Akun Uji (Database Seeder)
+
+Perintah `php artisan migrate --seed` otomatis membuat 2 akun uji beserta 12 post contoh untuk menguji *pagination* dan otorisasi kepemilikan post:
+
+| Nama | Email | Password |
+| :--- | :--- | :--- |
+| Alice Pratama | `alice@example.com` | `password123` |
+| Budi Santoso | `budi@example.com` | `password123` |
+
+---
+
+## Catatan Khusus Struktur Proyek & Keputusan Teknis
+
+### 1. Struktur Monorepo Terpisah (`/laravel` & `/nextjs`)
+```text
+tugas-garuda-cyber/
+├── docker-compose.yml        # Orkestrasi 3 service: postgres, laravel, nextjs
+├── README.md                 # Dokumentasi instalasi & arsitektur
+├── laravel/                  # Pure REST API Backend (Laravel + Sanctum)
+│   ├── app/Http/Controllers/Api/
+│   ├── bootstrap/app.php
+│   ├── database/migrations/
+│   ├── database/seeders/
+│   ├── routes/api.php
+│   ├── .env.example
+│   └── Dockerfile
+└── nextjs/                   # Frontend Client Application (Next.js App Router)
+    ├── src/app/
+    ├── src/components/
+    ├── src/context/
+    ├── src/lib/
+    ├── src/types/
+    ├── .env.example
+    └── Dockerfile
+```
+- **Pemisahan Tanggung Jawab (*Decoupled Architecture*):** Backend Laravel bertindak murni sebagai *headless* REST API yang hanya mengembalikan JSON, sedangkan seluruh *routing* halaman dan *rendering* antarmuka ditangani oleh Next.js App Router. Pendekatan ini memudahkan pengujian API secara independen (melalui Postman/cURL) maupun penggantian/penambahan klien (seperti aplikasi mobile) di masa depan.
+
+### 2. Autentikasi Stateless Bearer Token (Laravel Sanctum)
+- Menggunakan **Sanctum Personal Access Tokens** (`Authorization: Bearer <token>`) dibandingkan *cookie-based SPA session* agar komunikasi lintas origin antara `localhost:3000` dan `localhost:8000` berjalan *stateless* tanpa kompleksitas *CSRF cookie handshake*.
+- Saat user melakukan `POST /api/logout`, hanya token aktif pada sesi/perangkat tersebut yang dihapus (`$request->user()->currentAccessToken()->delete()`), sehingga sesi user pada perangkat lain tetap aman.
+
+### 3. Konsistensi Respons JSON & Penanganan Error API (`bootstrap/app.php`)
+- Konfigurasi middleware `redirectGuestsTo` dan `shouldRenderJsonWhen` disesuaikan pada `laravel/bootstrap/app.php` khusus untuk prefix `/api/*`. Hal ini mencegah Laravel mencoba melakukan *redirect* ke `route('login')` (yang memicu error `500 Route [login] not defined` pada aplikasi API-only) dan menjamin respons **`401 Unauthorized`** berbentuk JSON yang konsisten meskipun klien tidak mengirimkan header `Accept: application/json`.
+- Seluruh endpoint mematuhi kontrak kode status HTTP standar:
+  - `200 OK` (sukses membaca, memperbarui, menghapus data, login, atau logout)
+  - `201 Created` (sukses registrasi user baru atau membuat post baru)
+  - `401 Unauthorized` (token tidak disertakan, tidak valid, atau sudah dicabut)
+  - `403 Forbidden` (user terautentikasi mencoba mengedit/menghapus post milik user lain)
+  - `404 Not Found` (ID post tidak ditemukan di database)
+  - `422 Unprocessable Content` (kegagalan validasi input form)
+
+### 4. Otorisasi Kepemilikan Resource (Resource Ownership Check)
+- Pada `PostController@update` dan `PostController@destroy`, sistem memvalidasi kesesuaian pemilik post (`$post->user_id !== $request->user()->id`) dan mengembalikan HTTP `403 Forbidden` jika tidak cocok. - Di sisi frontend, tombol **Edit** dan **Hapus** hanya dirender apabila `user.id === post.user_id`, dan halaman `/posts/[id]/edit` turut memblokir akses langsung via URL jika user bukan pemilik post.  ### 5. Server-Side Pagination dengan Batasan Ukuran Halaman - Endpoint `GET /api/posts` memproses paginasi langsung di tingkat query database (`Post::with('user:id,name,email')->latest()->paginate($perPage)`).
+- Parameter `per_page` dibatasi secara eksplisit hanya menerima nilai **`5`** atau **`10`** (default `5`) untuk mencegah permintaan *query* berukuran besar secara sewenang-wenang oleh klien.
+
+### 6. Arsitektur Frontend Next.js 16, `apiFetch` Wrapper, & `<Suspense>`
+- **Sentralisasi HTTP Client (`src/lib/api.ts`):** Seluruh panggilan API dibungkus dalam fungsi `apiFetch` yang otomatis menyisipkan header `Authorization: Bearer <token>` dari `localStorage` serta mencegat respons `401 Unauthorized` pada rute terproteksi untuk membersihkan sesi lokal dan mengarahkan ulang ke `/login`.
+- **Kompatibilitas Next.js 16 Dynamic Routes:** Komponen yang membaca parameter URL dinamis melalui `useParams()` pada halaman detail (`/posts/[id]`) dan edit (`/posts/[id]/edit`) dipisahkan ke dalam sub-komponen dan dibungkus batas `<Suspense>` agar memenuhi aturan *runtime URL data* Next.js 16 tanpa memblokir *rendering* rute.
+- **UI System (Tailwind CSS v4 + DaisyUI v5):** Menggunakan komponen semantik DaisyUI (`card`, `join`, `modal`, `badge`, `alert`, `navbar`) dengan tema `corporate` untuk menjaga konsistensi tampilan dan aksesibilitas tanpa menambah *overhead* pustaka komponen JavaScript eksternal.
+
+---
+
+## Dokumentasi Endpoint REST API
+
+Seluruh request harus menyertakan header `Accept: application/json`. Endpoint yang memerlukan autentikasi wajib menyertakan header `Authorization: Bearer <token>`.
+
+| Method | Endpoint | Auth | Deskripsi | Status Code |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/register` | Publik | Registrasi user baru & mendapatkan token | `201`, `422` |
+| `POST` | `/api/login` | Publik | Login user & mendapatkan token | `200`, `401`, `422` |
+| `POST` | `/api/logout` | Bearer Token | Logout & mencabut token aktif | `200`, `401` |
+| `GET` | `/api/posts?page=1&per_page=5` | Bearer Token | Daftar semua post (*server-side pagination*) | `200`, `401` |
+| `GET` | `/api/posts/{id}` | Bearer Token | Detail satu post berdasarkan ID | `200`, `401`, `404` |
+| `POST` | `/api/posts` | Bearer Token | Membuat post baru milik user login | `201`, `401`, `422` |
+| `PUT` | `/api/posts/{id}` | Bearer Token | Mengedit post (khusus pemilik post) | `200`, `401`, `403`, `404`, `422` |
+| `DELETE` | `/api/posts/{id}` | Bearer Token | Menghapus post (khusus pemilik post) | `200`, `401`, `403`, `404` |

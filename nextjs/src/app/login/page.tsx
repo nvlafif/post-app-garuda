@@ -4,7 +4,9 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { consumeFlashModal } from "@/lib/flash";
 import { ApiError } from "@/types";
+import StatusModal, { StatusModalData } from "@/components/StatusModal";
 
 export default function LoginPage() {
   const { login, user, loading } = useAuth();
@@ -14,6 +16,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [statusModal, setStatusModal] = useState<StatusModalData | null>(null);
+
+  useEffect(() => {
+    const flash = consumeFlashModal();
+    if (flash) {
+      setStatusModal(flash);
+    }
+  }, []);
 
   useEffect(() => {
     if (!loading && user) {
@@ -119,6 +129,11 @@ export default function LoginPage() {
           </p>
         </div>
       </div>
+
+      <StatusModal
+        modal={statusModal}
+        onClose={() => setStatusModal(null)}
+      />
     </div>
   );
 }

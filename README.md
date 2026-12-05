@@ -12,87 +12,108 @@ Aplikasi manajemen post full-stack yang dibangun menggunakan **Laravel REST API*
 
 ---
 
-## Cara Menginstal dan Menjalankan Masing-Masing Stack
+## Panduan Instalasi & Menjalankan Proyek
 
-### Opsi 1: Menjalankan Seluruh Stack Sekaligus (Docker Compose)
+### 1. Clone Repository
 
-Pastikan Docker dan Docker Compose sudah terpasang, lalu jalankan perintah berikut dari direktori root proyek:
-
-```bash
-docker compose up --build -d
-```
-
-Perintah tersebut otomatis membangun *image* backend dan frontend, menyiapkan database PostgreSQL `post_app`, menjalankan migrasi tabel beserta *seeder* data awal, dan menyalakan seluruh layanan:
-- **Frontend (Next.js):** `http://localhost:3000`
-- **Backend API (Laravel):** `http://localhost:8000/api`
-- **Database (PostgreSQL):** `localhost:5432`
-
-Untuk menghentikan seluruh container:
+Buka terminal (PowerShell / Bash / Command Prompt), lalu unduh repository dan masuk ke direktori proyek:
 
 ```bash
-docker compose down
+git clone [https://github.com/nvlafif/post-app-garuda.git](https://github.com/nvlafif/post-app-garuda.git)
+cd post-app-garuda
 ```
 
 ---
 
-### Opsi 2: Instalasi dan Menjalankan Secara Lokal (Manual per Stack)
+### 2. Jalankan Aplikasi (Pilih Salah Satu Opsi)
 
-#### 1. Database (PostgreSQL)
-1. Pastikan layanan **PostgreSQL** sudah aktif pada port `5432`.
-2. Buat database baru bernama `post_app`:
-   ```sql
-   CREATE DATABASE post_app;
-   ```
+#### Opsi A: Menjalankan Seluruh Stack dengan Docker Compose (Direkomendasikan)
 
-#### 2. Backend API (`./laravel`)
-1. Masuk ke direktori `laravel` dan instal dependensi PHP:
-   ```bash
-   cd laravel
-   composer install
-   ```
-2. Salin file konfigurasi environment dan generate `APP_KEY`:
-   ```bash
-   cp .env.example .env
-   php artisan key:generate
-   ```
-3. Sesuaikan kredensial PostgreSQL di dalam file `laravel/.env`:
-   ```env
-   DB_CONNECTION=pgsql
-   DB_HOST=127.0.0.1
-   DB_PORT=5432
-   DB_DATABASE=post_app
-   DB_USERNAME=postgres
-   DB_PASSWORD=postgres
-   ```
-4. Jalankan migrasi tabel dan *seeder* data awal:
-   ```bash
-   php artisan migrate --seed
-   ```
-5. Jalankan server pengembangan Laravel:
-   ```bash
-   php artisan serve
-   ```
-   Backend REST API aktif di `http://localhost:8000/api`.
+**Prasyarat:**
+- **Docker** dan **Docker Compose** sudah terpasang dan aktif.
+- Pastikan port **`3000`**, **`8000`**, dan **`5432`** tidak sedang digunakan oleh layanan lokal lain (seperti PostgreSQL lokal atau server pengembangan lain).
 
-#### 3. Frontend Web (`./nextjs`)
-1. Buka terminal baru, masuk ke direktori `nextjs`, lalu instal dependensi Node.js:
+**Langkah Menjalankan:**
+1. Dari direktori root `post-app-garuda`, bangun dan jalankan seluruh container:
    ```bash
-   cd nextjs
-   npm install
+   docker compose up --build -d
    ```
-2. Salin file konfigurasi environment:
+   *(Opsional — jika koneksi internet tidak stabil saat mengunduh dependensi `npm` dan `composer` secara bersamaan, bangun masing-masing image secara berurutan terlebih dahulu)*:
    ```bash
-   cp .env.example .env.local
+   docker compose build nextjs
+   docker compose build laravel
+   docker compose up -d
    ```
-   Pastikan `NEXT_PUBLIC_API_URL` mengarah ke server backend:
-   ```env
-   NEXT_PUBLIC_API_URL=http://localhost:8000/api
-   ```
-3. Jalankan server pengembangan Next.js:
+2. Pantau log container backend hingga proses konfigurasi `.env`, `migrate --seed`, dan server selesai dijalankan:
    ```bash
-   npm run dev
+   docker compose logs -f laravel
    ```
-   Frontend aplikasi aktif di `http://localhost:3000`.
+   Tunggu hingga muncul baris `INFO Server running on [http://0.0.0.0:8000]`, lalu tekan `Ctrl + C` untuk keluar dari tampilan log.
+3. Akses layanan melalui browser:
+   - **Frontend Web (Next.js):** `http://localhost:3000`
+   - **Backend REST API (Laravel):** `http://localhost:8000/api`
+   - **Database (PostgreSQL):** `localhost:5432`
+4. Untuk menghentikan seluruh container:
+   ```bash
+   docker compose down
+   ```
+   *(Tambahkan flag `-v` menjadi `docker compose down -v` apabila ingin menghapus volume database dan mengulang data dari awal).*
+
+---
+
+#### Opsi B: Instalasi dan Menjalankan Secara Manual (Tanpa Docker)
+
+**Prasyarat:**
+- **PHP >= 8.2** (dengan ekstensi `pdo_pgsql` dan `pgsql` aktif) & **Composer**
+- **Node.js >= 20** & **npm**
+- **PostgreSQL >= 14**
+
+**1. Siapkan Database PostgreSQL**
+Pastikan layanan PostgreSQL aktif pada port `5432`, lalu buat database baru bernama `post_app`:
+```sql
+CREATE DATABASE post_app;
+```
+
+**2. Jalankan Backend API (`./laravel`)**
+Buka terminal pertama, masuk ke folder `laravel`, dan jalankan perintah berikut:
+```bash
+cd laravel
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+Buka file `laravel/.env` dan sesuaikan kredensial PostgreSQL lokal Anda:
+```env
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=post_app
+DB_USERNAME=postgres
+DB_PASSWORD=postgres
+```
+Jalankan migrasi tabel, *seeder* data awal, dan nyalakan server Laravel:
+```bash
+php artisan migrate --seed
+php artisan serve
+```
+Backend REST API aktif di `http://localhost:8000/api`.
+
+**3. Jalankan Frontend Web (`./nextjs`)**
+Buka terminal kedua, masuk ke folder `nextjs`, dan jalankan perintah berikut:
+```bash
+cd nextjs
+npm install
+cp .env.example .env.local
+```
+Pastikan file `nextjs/.env.local` mengarah ke URL backend:
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000/api
+```
+Nyalakan server pengembangan Next.js:
+```bash
+npm run dev
+```
+Frontend aplikasi aktif di `http://localhost:3000`.
 
 ---
 
@@ -111,7 +132,7 @@ Perintah `php artisan migrate --seed` otomatis membuat 2 akun uji beserta 15 pos
 
 ### 1. Struktur Monorepo Terpisah (`/laravel` & `/nextjs`)
 ```text
-tugas-garuda-cyber/
+post-app-garuda/
 ├── docker-compose.yml        # Orkestrasi 3 service: postgres, laravel, nextjs
 ├── README.md                 # Dokumentasi instalasi & arsitektur
 ├── laravel/                  # Pure REST API Backend (Laravel + Sanctum)
@@ -138,7 +159,8 @@ tugas-garuda-cyber/
     ├── .env.example
     └── Dockerfile
 ```
-- **Pemisahan Tanggung Jawab (*Decoupled Architecture*):** Backend Laravel bertindak murni sebagai *headless* REST API yang hanya mengembalikan JSON, sedangkan seluruh *routing* halaman dan *rendering* antarmuka ditangani oleh Next.js App Router. Pendekatan ini memudahkan pengujian API secara independen (melalui Postman/cURL) maupun penambahan klien baru di masa depan.
+- **Pemisahan Tanggung Jawab (*Decoupled Architecture*):** Backend Laravel bertindak murni sebagai *headless* REST API yang hanya mengembalikan JSON, sedangkan seluruh *routing* halaman dan *rendering* antarmuka ditangani oleh Next.js App Router.
+- **Otomatisasi Konfigurasi Docker:** `docker-compose.yml` secara otomatis menyalin `.env.example` menjadi `.env`, menyinkronkan `DB_HOST=postgres` beserta kredensial PostgreSQL container, menghasilkan `APP_KEY`, serta menjalankan `php artisan migrate --seed --force` saat startup tanpa memerlukan konfigurasi manual tambahan.
 
 ### 2. Autentikasi Stateless Bearer Token (Laravel Sanctum)
 - Menggunakan **Sanctum Personal Access Tokens** (`Authorization: Bearer <token>`) dibandingkan *cookie-based SPA session* agar komunikasi lintas origin antara `localhost:3000` dan `localhost:8000` berjalan *stateless* tanpa kompleksitas *CSRF cookie handshake*.

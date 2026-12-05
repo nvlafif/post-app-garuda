@@ -41,10 +41,11 @@ services:
       CACHE_STORE: database
       QUEUE_CONNECTION: database
     command: >
-      sh -c "cp -n .env.example .env &&
+      sh -c 'php -r "file_put_contents(\".env\", preg_replace([\"/^DB_HOST=.*/m\", \"/^DB_DATABASE=.*/m\", \"/^DB_USERNAME=.*/m\", \"/^DB_PASSWORD=.*/m\"], [\"DB_HOST=postgres\", \"DB_DATABASE=post_app\", \"DB_USERNAME=postgres\", \"DB_PASSWORD=password\"], file_get_contents(\".env.example\")));" &&
              php artisan key:generate --force &&
+             php artisan config:clear &&
              php artisan migrate --seed --force &&
-             php artisan serve --host=0.0.0.0 --port=8000"
+             php artisan serve --host=0.0.0.0 --port=8000'
     depends_on:
       postgres:
         condition: service_healthy

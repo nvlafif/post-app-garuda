@@ -19,7 +19,7 @@ Aplikasi manajemen post full-stack yang dibangun menggunakan **Laravel REST API*
 Buka terminal (PowerShell / Bash / Command Prompt), lalu unduh repository dan masuk ke direktori proyek:
 
 ```bash
-git clone [https://github.com/nvlafif/post-app-garuda.git](https://github.com/nvlafif/post-app-garuda.git)
+git clone https://github.com/nvlafif/post-app-garuda.git
 cd post-app-garuda
 ```
 
